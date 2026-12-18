@@ -23,11 +23,9 @@ Required Notice: Mist Light for Godot · Copyright (c) 2026 29551noname-code and
 
 可以通过[用途咨询](https://github.com/29551noname-code/mist-light-godot/issues/new?template=usage.yml)说明用途、版本和分发方式。请只提供可公开的信息。收到回复前，请勿把提交咨询视作已经获得许可。贡献者保留自己的著作权。提交代码前请阅读[贡献约定](CONTRIBUTOR-AGREEMENT.md)。
 
-## 开发与版本记录
+## 开发说明
 
-部分代码、测试和文档由 AI 辅助编写。演示截图来自 Godot 实机渲染。仓库保留静态来源标记用于版本核对，不采集使用者信息。识别到相同片段时，仍需逐项核实来源和适用许可。
-
-Source reference v1 (SHA-256)  `a22dd9af14b03c556a0b9298b1960b1cfc7183669833c5653c0f48d83c004fb7`
+部分代码、测试和文档由 AI 辅助编写。演示截图来自 Godot 实机渲染。
 
 ## English
 
@@ -35,4 +33,4 @@ Source reference v1 (SHA-256)  `a22dd9af14b03c556a0b9298b1960b1cfc7183669833c565
 
 [Ask about a use case](https://github.com/29551noname-code/mist-light-godot/issues/new?template=usage.yml) without posting confidential details. A request by itself grants no rights. Read the [contributor agreement](CONTRIBUTOR-AGREEMENT.md) before submitting changes.
 
-AI tools assisted with parts of the code, tests and documentation. Godot rendered the screenshots. The source contains static provenance marks. These collect no user data.
+AI tools assisted with parts of the code, tests and documentation. Godot rendered the screenshots.
