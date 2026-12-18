@@ -21,9 +21,9 @@ Required Notice: Mist Light for Godot · Copyright (c) 2026 29551noname-code and
 
 ## 游戏画面
 
-[三张游戏实机图](docs/gallery/README.md)来自《绯月宫邸》，是《东方 Project》的非官方同人作品。原作、地名与设定归 ZUN／上海爱丽丝幻乐团及相应权利人所有。场景基于 Chaotic Pendulum 的 [Gensokyo 3D](https://github.com/Chaotic-Pendulum/Gensokyo-3D)，结合了本项目的陈设、材质和光照。部分装饰贴图由生成式工具辅助制作。截图通过 Godot 实机取景。
+[四张游戏实机图](docs/gallery/README.md)和[《湖心问候 · V20》](docs/gallery/misty-lake-greeting-v20.mp4)来自《绯月宫邸》，是《东方 Project》的非官方同人作品。原作、地名与设定归 ZUN／上海爱丽丝幻乐团及相应权利人所有。场景基于 Chaotic Pendulum 的 [Gensokyo 3D](https://github.com/Chaotic-Pendulum/Gensokyo-3D)，结合了本项目的陈设、材质和光照。部分装饰贴图由生成式工具辅助制作。截图通过 Godot 实机取景。视频采用固定时间步导出，配乐为《午夜的屈膝礼》。
 
-画面仅用于展示框架在游戏中的效果。代码和文档文字的许可不自动扩展到游戏画面或其中的第三方素材。相关权利归各自权利人。参见 [Gensokyo 3D 的许可](LICENSES/Gensokyo-3D-MIT.txt)、[第三方声明](https://github.com/Chaotic-Pendulum/Gensokyo-3D/blob/main/NOTICE.md)与[《东方 Project》二次创作指南](https://touhou-project.news/guideline/)。
+画面仅用于展示框架在游戏中的效果。代码和文档文字的许可不自动扩展到游戏画面、视频、配乐或其中的第三方素材。相关权利归各自权利人。参见 [Gensokyo 3D 的许可](LICENSES/Gensokyo-3D-MIT.txt)、[第三方声明](https://github.com/Chaotic-Pendulum/Gensokyo-3D/blob/main/NOTICE.md)与[《东方 Project》二次创作指南](https://touhou-project.news/guideline/)。
 
 ## 商业用途与贡献
 
@@ -43,6 +43,6 @@ AI tools assisted with parts of the code, tests and documentation. Godot rendere
 
 ### In-game frames
 
-[The game screenshots](docs/gallery/README.md#in-game-captures) are from *绯月宫邸*, an unofficial Touhou Project fan work. Original work by ZUN / Team Shanghai Alice. The environments build on [Gensokyo 3D by Chaotic Pendulum](https://github.com/Chaotic-Pendulum/Gensokyo-3D) with additional set dressing, materials and lighting. Some decorative textures were made with generative tools. Godot rendered the frames in game.
+[The game screenshots](docs/gallery/README.md#in-game-captures) and [the V20 clip](docs/gallery/misty-lake-greeting-v20.mp4) are from *绯月宫邸*, an unofficial Touhou Project fan work. Original work by ZUN / Team Shanghai Alice. The environments build on [Gensokyo 3D by Chaotic Pendulum](https://github.com/Chaotic-Pendulum/Gensokyo-3D) with additional set dressing, materials and lighting. Some decorative textures were made with generative tools. Godot rendered the stills in game. The video uses a fixed time step and features the original score *A Little Curtsy at Midnight*.
 
-These images illustrate the lighting integration. The software and documentation licenses do not grant rights to the game imagery or its third-party assets. See the [upstream MIT notice](LICENSES/Gensokyo-3D-MIT.txt), [third-party credits](https://github.com/Chaotic-Pendulum/Gensokyo-3D/blob/main/NOTICE.md) and [Touhou Project fan work guidelines](https://touhou-project.news/guideline/).
+These images illustrate the lighting integration. The software and documentation licenses do not grant rights to the screenshots, video, music or third-party assets. See the [upstream MIT notice](LICENSES/Gensokyo-3D-MIT.txt), [third-party credits](https://github.com/Chaotic-Pendulum/Gensokyo-3D/blob/main/NOTICE.md) and [Touhou Project fan work guidelines](https://touhou-project.news/guideline/).
