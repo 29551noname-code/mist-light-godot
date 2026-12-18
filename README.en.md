@@ -1,14 +1,28 @@
 # Mist Light for Godot
 
-Compare Godot shadows, ray-traced shadows and two diffuse bounces in the same shot. Slide the orange sphere across its plinth, then animate the warm light and watch the inside of the white ring.
+**Real-time lighting for Godot 4.8** · Ray-traced shadows from multiple lights, temporal denoising and diffuse bounces
 
 [中文](README.md) · [Pick a task](TASKS.md) · [Send a PR](CONTRIBUTING.md) · [Run a test](docs/testing.md) · [Licensing](NOTICE.md)
 
-![The procedural studio with ray-traced shadows and two diffuse bounces](docs/ray.png)
+[![Candlelight catches the score on a grand piano beyond two blue stained-glass windows.](docs/gallery/loggia.png)](https://raw.githubusercontent.com/29551noname-code/mist-light-godot/main/docs/gallery/loggia.png)
+
+**The piano loggia** · Follow the blue light on the floor past the brass lamps to the open score on the piano.
+
+| The upper library gallery | The forecourt at dusk |
+| --- | --- |
+| [![View from the library gallery under the glass roof.](docs/gallery/library.png)](https://raw.githubusercontent.com/29551noname-code/mist-light-godot/main/docs/gallery/library.png) | [![The clock tower above the fountain and autumn garden at dusk.](docs/gallery/forecourt.png)](https://raw.githubusercontent.com/29551noname-code/mist-light-godot/main/docs/gallery/forecourt.png) |
+
+[View all three 4K captures and settings](docs/gallery/README.md#in-game-captures) · Click any frame for its original 3840 × 2160 PNG.
+
+These frames come from *绯月宫邸*, an unofficial Touhou Project fan game using Mist Light. Original work by ZUN / Team Shanghai Alice. Environments based on [Gensokyo 3D by Chaotic Pendulum](https://github.com/Chaotic-Pendulum/Gensokyo-3D). This repository includes the lighting framework and the studio demo below. Game levels and models are separate. [Image credits](NOTICE.md#in-game-frames)
 
 **License.** New work is available under [PolyForm Noncommercial 1.0.0](LICENSE). For commercial uses outside its terms, please obtain written permission in advance. Earlier MIT portions retain their license. See [NOTICE](NOTICE.md) for the file list and contact link.
 
 ## Try it
+
+Compare Godot shadows, ray-traced shadows and two diffuse bounces in the same shot. Slide the orange sphere across its plinth, then animate the warm light and watch the inside of the white ring.
+
+![The procedural studio with ray-traced shadows and two diffuse bounces](docs/ray.png)
 
 Clone the project or extract its ZIP. Import [project.godot](project.godot) into **Godot 4.8** and press **F5**. The studio builds its geometry in GDScript. No external models or Python installation are required to run it.
 

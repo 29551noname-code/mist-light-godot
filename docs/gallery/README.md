@@ -1,0 +1,41 @@
+# 绯月宫邸 · 4K 实机图
+
+先看喷泉后方的钟楼。钟面正下方，两盏灯之间的那扇拱门，就是第二张图里的琴房入口。第三张图取景于大图书馆的上层回廊。点击任一张图，可打开 3840 × 2160 的原始 PNG。
+
+[回到光照框架](../../README.md) · [Game captures in English](#in-game-captures) · [画面来源](../../NOTICE.md)
+
+## 01　前庭 · 暮色喷泉
+
+[![黄昏的红魔馆前庭，水柱落在蓝色喷泉池中，钟楼下方的琴房阳台已经亮灯。](forecourt.png)](https://raw.githubusercontent.com/29551noname-code/mist-light-godot/main/docs/gallery/forecourt.png)
+
+喷泉的每道水柱下都有一圈涟漪。放大远处的阳台，还能看到栏杆上的金色花纹。
+
+## 02　琴房 · 双鹭彩窗
+
+[![从阳台透过双鹭彩窗与金色拱门，望见钢琴、烛台和后方的木楼梯。](loggia.png)](https://raw.githubusercontent.com/29551noname-code/mist-light-godot/main/docs/gallery/loggia.png)
+
+从阳台朝里看，窗前是蓝色的花卉地砖，拱门里面是烛光下的三角钢琴。放大琴架，能看清摊开的两页乐谱。
+
+## 03　大图书馆 · 上层回廊
+
+[![大图书馆的玻璃穹顶、螺旋楼梯和多层书架，中央的红毯铺向对面的藏书墙。](library.png)](https://raw.githubusercontent.com/29551noname-code/mist-light-godot/main/docs/gallery/library.png)
+
+顺着红毯看向最远一排书架，仍能分辨深浅不同的书脊。再往上看，吊灯、栏杆和穹顶的金属窗格层层交叠。
+
+## 拍摄设置
+
+- Godot 4.8 stable，Forward+ 与 Vulkan 硬件光追，开启间接光。隐藏人物与界面，用游戏里的相机取景。
+- 画面和光追阴影缓冲均为 3840 × 2160，3D 渲染比例为 100%，使用 4× MSAA 多重采样抗锯齿。拍摄时关闭时域抗锯齿、屏幕空间抗锯齿、景深和雾效。模型使用高细节版本，关闭随距离简化网格的功能。
+- 固定镜头等待光追阴影稳定，直接从游戏视口保存 PNG，未做后期修图。日常游玩的画质与帧率会随硬件和设置变化。仓库的[性能测试](../testing.md)使用随附的静物演示。
+
+## In-game captures
+
+[Forecourt](https://raw.githubusercontent.com/29551noname-code/mist-light-godot/main/docs/gallery/forecourt.png) · [Piano loggia](https://raw.githubusercontent.com/29551noname-code/mist-light-godot/main/docs/gallery/loggia.png) · [Library](https://raw.githubusercontent.com/29551noname-code/mist-light-godot/main/docs/gallery/library.png) · 3840 × 2160 PNG
+
+Look just below the clock in the forecourt. The second shot takes you up to that balcony, where the open score is visible between the stained-glass windows. In the library, follow the red carpet to the individual book spines along the far wall. These scenes come from a Godot game using Mist Light. This repository includes a separate studio demo.
+
+The captures use Godot 4.8 Forward+, Vulkan RT, indirect lighting, full-resolution shadows and 4× MSAA at native 4K. We disabled distance-based mesh simplification, TAA, screen-space antialiasing, depth of field and fog. We saved each frame directly from the viewport after the shadows settled, with no upscaling or retouching. These stills illustrate visual quality. See the [test guide](../testing.md) for performance measurements.
+
+《绯月宫邸》是《东方 Project》的非官方同人作品。原作 ZUN／上海爱丽丝幻乐团。场景基于 Chaotic Pendulum 的 [Gensokyo 3D](https://github.com/Chaotic-Pendulum/Gensokyo-3D)，详见[署名与使用范围](../../NOTICE.md)。
+
+Unofficial Touhou Project fan work. Original work by ZUN / Team Shanghai Alice. The environments build on [Gensokyo 3D](https://github.com/Chaotic-Pendulum/Gensokyo-3D) by Chaotic Pendulum. See [credits and licensing](../../NOTICE.md).

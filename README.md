@@ -1,14 +1,28 @@
 # Mist Light for Godot
 
-**在同一个镜头里，切换普通阴影、光追阴影和两次漫反射。** 移动橙色球体，观察它在台座上留下的接触阴影。再移动暖光，看背墙与圆环的颜色如何变化。
+**Godot 4.8 实时光照框架** · 多光源光追阴影、运动降噪与室内间接光
 
 [English](README.en.md) · [认领优化任务](TASKS.md) · [提交 PR](CONTRIBUTING.md) · [测试方法](docs/testing.md) · [使用许可](NOTICE.md)
 
-![实机截图。白色圆环与橙球在冷暖灯之间，开启光追和两次漫反射。](docs/ray.png)
+[![蓝色双鹭彩窗之间，烛火照亮三角钢琴、琴谱和后方的旋梯。](docs/gallery/loggia.png)](https://raw.githubusercontent.com/29551noname-code/mist-light-godot/main/docs/gallery/loggia.png)
+
+**绯月宫邸 · 琴房阳台**　透过双鹭彩窗之间的拱门，能看见烛光下的钢琴和摊开的乐谱。
+
+| 大图书馆 · 上层回廊 | 红魔馆 · 暮色前庭 |
+| --- | --- |
+| [![大图书馆的玻璃穹顶下，灯光从上层书架一直延伸到棋盘格地面。](docs/gallery/library.png)](https://raw.githubusercontent.com/29551noname-code/mist-light-godot/main/docs/gallery/library.png) | [![喷泉后方，钟楼下的琴房阳台刚亮起灯。](docs/gallery/forecourt.png)](https://raw.githubusercontent.com/29551noname-code/mist-light-godot/main/docs/gallery/forecourt.png) |
+
+[查看三张 4K 原图与拍摄设置](docs/gallery/README.md)　·　点击画面打开 3840 × 2160 原始 PNG
+
+画面取自采用 Mist Light 的《绯月宫邸》，一款《东方 Project》非官方同人游戏。原作 ZUN／上海爱丽丝幻乐团，场景基于 [Chaotic Pendulum 的 Gensokyo 3D](https://github.com/Chaotic-Pendulum/Gensokyo-3D)。仓库提供光照框架和下方的静物演示，游戏关卡与模型未随仓库发布。[画面署名](NOTICE.md#游戏画面)
 
 > 欢迎个人学习、实验和非商业创作。新增实现采用 [PolyForm Noncommercial 1.0.0](LICENSE)。商业使用如超出许可范围，请事先取得书面许可。既有 MIT 部分保留原许可，详见 [NOTICE](NOTICE.md)。
 
 ## 第一次运行
+
+**在同一个镜头里，切换普通阴影、光追阴影和两次漫反射。** 移动橙色球体，观察它在台座上留下的接触阴影。再移动暖光，看背墙与圆环的颜色如何变化。
+
+![实机截图。白色圆环与橙球在冷暖灯之间，开启光追和两次漫反射。](docs/ray.png)
 
 1. 克隆仓库或下载 ZIP 后解压。用 **Godot 4.8** 导入根目录的 [project.godot](project.godot)。
 2. 按 **F5** 进入静物演示。示例用脚本创建几何体，不依赖额外场景包、角色模型或 Python。

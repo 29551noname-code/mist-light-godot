@@ -1,6 +1,6 @@
 # 使用与署名 · Licensing
 
-欢迎用 Mist Light 做个人学习、实验和非商业创作。本仓库新增的光照实现、演示、测试和文档采用 [PolyForm Noncommercial 1.0.0](LICENSE)。在该许可和适用法律允许的范围外，如需将这些部分用于商业项目，请事先取得书面许可。
+欢迎用 Mist Light 做个人学习、实验和非商业创作。本仓库新增的光照实现、静物演示、测试和文档文字采用 [PolyForm Noncommercial 1.0.0](LICENSE)。在该许可和适用法律允许的范围外，如需将这些部分用于商业项目，请事先取得书面许可。
 
 Required Notice: Mist Light for Godot · Copyright (c) 2026 29551noname-code and contributors · https://github.com/29551noname-code/mist-light-godot
 
@@ -17,7 +17,13 @@ Required Notice: Mist Light for Godot · Copyright (c) 2026 29551noname-code and
   - `point_match.gdshaderinc`、`skin.comp`、`strand.comp`、`strand_pass.gd`
   - `surface.gdshader`、`visibility.rgen`、`visibility_filter.comp`
 - 在 `bounce.rgen`、`bounce_grid.gd`、`integrate.comp`、`light_world.gd`、`lighting.gdshaderinc`、`ray_pass.gd`、`project.godot`、`demo/studio.gd` 和 `tests/test_light.gd` 中，既有 MIT 部分保留原许可，新增实现采用主许可。
-- [Godot](https://godotengine.org/license/) 单独获取。示例几何由脚本生成。截图取自本仓库演示。此仓库不包含游戏、角色、第三方场景或引擎可执行文件。
+- [Godot](https://godotengine.org/license/) 单独获取。示例几何由脚本生成。静物截图取自本仓库演示。游戏实机图另见下文。此仓库不包含游戏、角色、第三方场景或引擎可执行文件。
+
+## 游戏画面
+
+[三张游戏实机图](docs/gallery/README.md)来自《绯月宫邸》，是《东方 Project》的非官方同人作品。原作、地名与设定归 ZUN／上海爱丽丝幻乐团及相应权利人所有。场景基于 Chaotic Pendulum 的 [Gensokyo 3D](https://github.com/Chaotic-Pendulum/Gensokyo-3D)，结合了本项目的陈设、材质和光照。部分装饰贴图由生成式工具辅助制作。截图通过 Godot 实机取景。
+
+画面仅用于展示框架在游戏中的效果。代码和文档文字的许可不自动扩展到游戏画面或其中的第三方素材。相关权利归各自权利人。参见 [Gensokyo 3D 的许可](LICENSES/Gensokyo-3D-MIT.txt)、[第三方声明](https://github.com/Chaotic-Pendulum/Gensokyo-3D/blob/main/NOTICE.md)与[《东方 Project》二次创作指南](https://touhou-project.news/guideline/)。
 
 ## 商业用途与贡献
 
@@ -34,3 +40,9 @@ Required Notice: Mist Light for Godot · Copyright (c) 2026 29551noname-code and
 [Ask about a use case](https://github.com/29551noname-code/mist-light-godot/issues/new?template=usage.yml) without posting confidential details. A request by itself grants no rights. Read the [contributor agreement](CONTRIBUTOR-AGREEMENT.md) before submitting changes.
 
 AI tools assisted with parts of the code, tests and documentation. Godot rendered the screenshots.
+
+### In-game frames
+
+[The game screenshots](docs/gallery/README.md#in-game-captures) are from *绯月宫邸*, an unofficial Touhou Project fan work. Original work by ZUN / Team Shanghai Alice. The environments build on [Gensokyo 3D by Chaotic Pendulum](https://github.com/Chaotic-Pendulum/Gensokyo-3D) with additional set dressing, materials and lighting. Some decorative textures were made with generative tools. Godot rendered the frames in game.
+
+These images illustrate the lighting integration. The software and documentation licenses do not grant rights to the game imagery or its third-party assets. See the [upstream MIT notice](LICENSES/Gensokyo-3D-MIT.txt), [third-party credits](https://github.com/Chaotic-Pendulum/Gensokyo-3D/blob/main/NOTICE.md) and [Touhou Project fan work guidelines](https://touhou-project.news/guideline/).
