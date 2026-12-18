@@ -4,7 +4,7 @@
 
 [中文](README.md) · [Pick a task](TASKS.md) · [Send a PR](CONTRIBUTING.md) · [Run a test](docs/testing.md) · [Licensing](NOTICE.md)
 
-[![An aerial view of the Scarlet Devil Mansion, with the garden path and bridge leading to the pavilion on Misty Lake.](docs/gallery/misty-lake.png)](https://raw.githubusercontent.com/29551noname-code/mist-light-godot/main/docs/gallery/misty-lake.png)
+[![An aerial view of the Scarlet Devil Mansion, with the garden path and bridge leading to the pavilion on Misty Lake.](docs/gallery/misty-lake-cover.webp)](https://raw.githubusercontent.com/29551noname-code/mist-light-godot/main/docs/gallery/misty-lake.png)
 
 **The Scarlet Devil Mansion and Misty Lake** · Follow the lantern-lit bridge from the pavilion, cross the rose garden and climb the steps beyond the fountain.
 
@@ -14,7 +14,7 @@
 | --- | --- | --- |
 | [![The clock tower above the fountain and autumn garden at dusk.](docs/gallery/forecourt.png)](https://raw.githubusercontent.com/29551noname-code/mist-light-godot/main/docs/gallery/forecourt.png) | [![Candlelight catches the score on a grand piano beyond two blue stained-glass windows.](docs/gallery/loggia.png)](https://raw.githubusercontent.com/29551noname-code/mist-light-godot/main/docs/gallery/loggia.png) | [![View from the library gallery under the glass roof.](docs/gallery/library.png)](https://raw.githubusercontent.com/29551noname-code/mist-light-godot/main/docs/gallery/library.png) |
 
-[View all four 4K captures and settings](docs/gallery/README.md#in-game-captures) · Click any frame for its original 3840 × 2160 PNG.
+[View all four 4K captures and settings](docs/gallery/README.md#in-game-captures) · The cover is cropped and color graded. Click any image for its original 4K PNG.
 
 These frames come from *绯月宫邸*, an unofficial Touhou Project fan game using Mist Light. Original work by ZUN / Team Shanghai Alice. Environments based on [Gensokyo 3D by Chaotic Pendulum](https://github.com/Chaotic-Pendulum/Gensokyo-3D). This repository includes the lighting framework and the studio demo below. Game levels and models are separate. [Image credits](NOTICE.md#in-game-frames)
 

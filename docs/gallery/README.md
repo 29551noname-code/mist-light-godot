@@ -1,12 +1,12 @@
 # 绯月宫邸 · 4K 实机图
 
-从雾之湖上空看红魔馆，再随镜头走进前庭、琴房和大图书馆。点击任一张图，可打开 3840 × 2160 的原始 PNG。
+从雾之湖上空看红魔馆，再随镜头走进前庭、琴房和大图书馆。首图做了裁切和调色。点击任一张图，可打开未经后期处理的 3840 × 2160 原始 PNG。
 
 [回到光照框架](../../README.md) · [Game captures in English](#in-game-captures) · [画面来源](../../NOTICE.md)
 
 ## 01　雾之湖 · 红魔馆全景
 
-[![从雾之湖上空望向红魔馆。湖心舞亭经灯桥与岸边花园相连，穿过花园就是前庭和钟楼。](misty-lake.png)](https://raw.githubusercontent.com/29551noname-code/mist-light-godot/main/docs/gallery/misty-lake.png)
+[![从雾之湖上空望向红魔馆。湖心舞亭经灯桥与岸边花园相连，穿过花园就是前庭和钟楼。](misty-lake-cover.webp)](https://raw.githubusercontent.com/29551noname-code/mist-light-godot/main/docs/gallery/misty-lake.png)
 
 湖心舞亭与岸边的花园由灯桥相连。从桥头望向钟楼，路中央的喷泉就是下一张图的取景点。
 
@@ -34,7 +34,7 @@
 
 - Godot 4.8 stable，Forward+ 与 Vulkan 硬件光追，开启间接光。隐藏人物与界面，用游戏里的相机取景。
 - 画面和光追阴影缓冲均为 3840 × 2160，3D 渲染比例为 100%，使用 4× MSAA 多重采样抗锯齿。拍摄时关闭时域抗锯齿、屏幕空间抗锯齿、景深和雾效。模型使用高细节版本，关闭随距离简化网格的功能。
-- 固定镜头等待光追阴影稳定，直接从游戏视口保存 PNG，未做后期修图。日常游玩的画质与帧率会随硬件和设置变化。仓库的[性能测试](../testing.md)使用随附的静物演示。
+- 固定镜头等待光追阴影稳定，四张原图均直接从游戏视口保存为 PNG。雾之湖封面在原图上调整了明暗和色调，裁至 3680 × 2070，未缩放。日常游玩的画质与帧率会随硬件和设置变化。仓库的[性能测试](../testing.md)使用随附的静物演示。
 
 ## In-game captures
 
@@ -44,7 +44,7 @@
 
 The opening view follows the bridge from the lake pavilion to the gardens of the Scarlet Devil Mansion. In the forecourt, look just below the clock. The next shot takes you up to that balcony, where you can see the open score between the stained-glass windows. In the library, follow the red carpet to the individual book spines along the far wall. These scenes come from a Godot game using Mist Light. This repository includes a separate studio demo.
 
-The captures use Godot 4.8 Forward+, Vulkan RT, indirect lighting, full-resolution shadows and 4× MSAA at native 4K. We disabled distance-based mesh simplification, TAA, screen-space antialiasing, depth of field and fog. We saved each frame directly from the viewport after the shadows settled, with no upscaling or retouching. These stills illustrate visual quality. See the [test guide](../testing.md) for performance measurements.
+The captures use Godot 4.8 Forward+, Vulkan RT, indirect lighting, full-resolution shadows and 4× MSAA at native 4K. We disabled distance-based mesh simplification, TAA, screen-space antialiasing, depth of field and fog. We saved the four original PNGs directly from the viewport after the shadows settled. Only the cover preview is color graded and cropped to 3680 × 2070 without resizing. These stills illustrate visual quality. See the [test guide](../testing.md) for performance measurements.
 
 《绯月宫邸》是《东方 Project》的非官方同人作品。原作 ZUN／上海爱丽丝幻乐团。场景基于 Chaotic Pendulum 的 [Gensokyo 3D](https://github.com/Chaotic-Pendulum/Gensokyo-3D)，详见[署名与使用范围](../../NOTICE.md)。
 

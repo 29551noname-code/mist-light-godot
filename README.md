@@ -4,7 +4,7 @@
 
 [English](README.en.md) · [认领优化任务](TASKS.md) · [提交 PR](CONTRIBUTING.md) · [测试方法](docs/testing.md) · [使用许可](NOTICE.md)
 
-[![从雾之湖上空望向红魔馆。湖心舞亭经灯桥与岸边花园相连，穿过花园就是前庭和钟楼。](docs/gallery/misty-lake.png)](https://raw.githubusercontent.com/29551noname-code/mist-light-godot/main/docs/gallery/misty-lake.png)
+[![从雾之湖上空望向红魔馆。湖心舞亭经灯桥与岸边花园相连，穿过花园就是前庭和钟楼。](docs/gallery/misty-lake-cover.webp)](https://raw.githubusercontent.com/29551noname-code/mist-light-godot/main/docs/gallery/misty-lake.png)
 
 **红魔馆与雾之湖**　从湖心舞亭沿灯桥上岸，穿过蔷薇花园，顺着喷泉后的石阶就到了红魔馆。
 
@@ -14,7 +14,7 @@
 | --- | --- | --- |
 | [![喷泉后方，钟楼下的琴房阳台刚亮起灯。](docs/gallery/forecourt.png)](https://raw.githubusercontent.com/29551noname-code/mist-light-godot/main/docs/gallery/forecourt.png) | [![蓝色双鹭彩窗之间，烛火照亮三角钢琴、琴谱和后方的旋梯。](docs/gallery/loggia.png)](https://raw.githubusercontent.com/29551noname-code/mist-light-godot/main/docs/gallery/loggia.png) | [![大图书馆的玻璃穹顶下，灯光从上层书架一直延伸到棋盘格地面。](docs/gallery/library.png)](https://raw.githubusercontent.com/29551noname-code/mist-light-godot/main/docs/gallery/library.png) |
 
-[查看四张 4K 原图与拍摄设置](docs/gallery/README.md)　·　点击画面打开 3840 × 2160 原始 PNG
+[查看四张 4K 原图与拍摄设置](docs/gallery/README.md)　·　首图经裁切和调色，点击任一画面查看 4K 实机原图
 
 画面取自采用 Mist Light 的《绯月宫邸》，一款《东方 Project》非官方同人游戏。原作 ZUN／上海爱丽丝幻乐团，场景基于 [Chaotic Pendulum 的 Gensokyo 3D](https://github.com/Chaotic-Pendulum/Gensokyo-3D)。仓库提供光照框架和下方的静物演示，游戏关卡与模型未随仓库发布。[画面署名](NOTICE.md#游戏画面)
 
