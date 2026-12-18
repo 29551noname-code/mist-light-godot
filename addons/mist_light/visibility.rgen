@@ -1,0 +1,211 @@
+#version 460
+// SPDX-FileCopyrightText: 2026 29551noname-code
+// SPDX-License-Identifier: MIT
+// Mist Light for Godot | https://github.com/29551noname-code/mist-light-godot
+
+#extension GL_EXT_ray_tracing : require
+layout(set=0,binding=0) uniform accelerationStructureEXT scene;
+layout(set=0,binding=1) uniform sampler2D sceneDepth;
+// R main, G main with short-distance skin transmission, B point, A ambient visibility.
+layout(set=0,binding=2,rgba16f) uniform image2D field;
+// RGBA of additional = point slots 1,2,3,4 respectively.
+layout(set=0,binding=4,rgba16f) uniform image2D additional;
+layout(set=0,binding=5,rgba8) uniform image2D firstRaw;
+layout(set=0,binding=6,rgba8) uniform image2D extraRaw;
+layout(set=0,binding=7,std430) readonly buffer Samples { uint ranks[]; };
+layout(set=0,binding=3,std430) readonly buffer Params {
+ vec4 eyeNear, dxFar, dyOrtho, forwardLimit;
+ vec4 sunRadius, controls, points[5], ranges;
+ vec4 focus,extent,companion,companion_shift,sequence,age,extraAge;
+} v;
+layout(location=0) rayPayloadEXT vec2 hit;
+const float TAU=6.283185307;
+// Two independent, periodic blue-noise ranks. Keep each frame's spatial
+// distribution, rotating sample values by a screen-wide shift on movement.
+vec2 seed(ivec2 p){
+ uint i=uint((p.x&63)+((p.y&63)<<6));
+ float phase=max(0.,v.extent.w);
+ return fract(unpackUnorm2x16(ranks[i])+phase*vec2(.375,.3125));
+}
+
+vec3 position(vec2 uv,float zraw){
+ float n=v.eyeNear.w, f=v.dxFar.w;
+ vec3 off=v.dxFar.xyz*(uv.x*2.-1.)+v.dyOrtho.xyz*(1.-uv.y*2.);
+ if(v.dyOrtho.w>.5)return v.eyeNear.xyz+off+v.forwardLimit.xyz*mix(f,n,zraw);
+ return v.eyeNear.xyz+(v.forwardLimit.xyz+off)*(n*f/(n+zraw*(f-n)));
+}
+vec3 edge(vec2 uv,vec2 d,vec3 p,out float discontinuity){
+ vec3 a=position(uv+d,textureLod(sceneDepth,uv+d,0.).r)-p;
+ vec3 b=p-position(uv-d,textureLod(sceneDepth,uv-d,0.).r);
+ discontinuity=dot(a-b,a-b);
+ return dot(a,a)<dot(b,b)?a:b;
+}
+mat3 basis(vec3 d){
+ vec3 t=normalize(cross(abs(d.y)<.97?vec3(0.,1.,0.):vec3(1.,0.,0.),d));
+ return mat3(t,cross(d,t),d);
+}
+vec2 trace(vec3 p,vec3 d,float limit,uint mask){
+ if(limit<.0016||mask==0u)return vec2(-1.,0.);
+ hit=vec2(-1.,0.);
+ traceRayEXT(scene,gl_RayFlagsOpaqueEXT,mask,0,0,0,p,.0012,d,limit,0);
+ return hit;
+}
+vec2 disk_sample(int i,float batch,int n,vec2 pixel){
+ // Stratified opposing directions cancel noise at a straight shadow boundary.
+ if(v.extent.w!=0. && (n==4||n==2||n==8)){
+  float r=fract(pixel.x+2./float(n)*float(i>>1));
+  float a=TAU*(pixel.y+1./float(n)*float((i>>1)*(n==8?3:1))+.5*float(i&1));
+  return vec2(cos(a),sin(a))*sqrt(r);
+ }
+ float j=batch*float(n)+float(i);
+ float t=fract((j+.5)*.754877666+pixel.x);
+ float angle=TAU*fract(j*.56984029+pixel.y);
+ return vec2(cos(angle),sin(angle))*sqrt(t);
+}
+// Point-light shadows need only existence, never the closest distance.
+// Skip the closest-hit shader. Only the miss shader writes a negative hit.
+bool unblocked(vec3 p,vec3 d,float limit,uint mask){
+ if(limit<.0016||mask==0u)return true;
+ if(v.age.w<.5)return trace(p,d,limit,mask).x<0.;
+ hit=vec2(0.);
+ traceRayEXT(scene,gl_RayFlagsOpaqueEXT|gl_RayFlagsTerminateOnFirstHitEXT|gl_RayFlagsSkipClosestHitShaderEXT,
+             mask,0,0,0,p,.0012,d,limit,0);
+ return hit.x<0.;
+}
+float local_visibility(vec3 p,vec4 bulb,float reach,float age,int n,vec2 pixel,uint mask,float previous){
+ if(reach<=0.)return 1.;
+ vec3 delta=bulb.xyz-p;
+ float r2=dot(delta,delta);
+ if(r2>=reach*reach||r2<.000001)return 1.;
+ float d=sqrt(r2);
+ mat3 bp=basis(delta/d);
+ float value=0.;
+ // Only test for early completion where the previous spatial + temporal
+ // estimate was fully lit or fully shadowed. There is no copied history
+ // value in this result. Both halves of the disk get tested in two
+ // consecutive frames, even when one half is unchanged.
+ bool test=v.age.w>1.5 && (n==2||n==4) && (previous==0. || previous==1.);
+ int halfCount=n>>1;
+ int first=(test && v.age.w>2.5)?halfCount:0;
+ for(int i=0;i<n;++i){
+  int idx=i+first;
+  vec2 disk=disk_sample(idx<n?idx:idx-n,age,n,pixel);
+  vec3 off=bp*vec3(disk.yx*bulb.w,d);
+  if(unblocked(p,normalize(off),length(off)-.0015,mask))value+=1.;
+  if(test && i+1==halfCount && value==previous*float(halfCount))return value/float(halfCount);
+ }
+ return value/float(n);
+}
+float history(float old,float current,float age){
+ return age<.5?current:mix(old,current,1./(age+1.));
+}
+void main(){
+ ivec2 pixel=ivec2(gl_LaunchIDEXT.xy);
+ vec2 dd=1./vec2(gl_LaunchSizeEXT.xy);
+ vec2 uv=(vec2(pixel)+.5)*dd;
+ // Snap visibility samples to the matching full-resolution depth pixel.
+ ivec2 grid=textureSize(sceneDepth,0);
+ if(any(notEqual(grid,ivec2(gl_LaunchSizeEXT.xy)))){
+  dd=1./vec2(grid);
+  uv=(floor(uv*vec2(grid))+.5)*dd;
+ }
+ float depth=textureLod(sceneDepth,uv,0.).r;
+ bool resolve=v.sequence.z>.5;
+ if(depth<=0.){
+  if(resolve){imageStore(firstRaw,pixel,vec4(1.));imageStore(extraRaw,pixel,vec4(1.));}
+  else {imageStore(field,pixel,vec4(1.));imageStore(additional,pixel,vec4(1.));}
+  return;
+ }
+ vec3 p=position(uv,depth);
+ float stepX,stepY;
+ vec3 normalX=edge(uv,vec2(dd.x,0.),p,stepX);
+ vec3 normalY=edge(uv,vec2(0.,dd.y),p,stepY);
+ vec3 norm=cross(normalX,normalY);
+ norm=dot(norm,norm)>1e-18?normalize(norm):-v.forwardLimit.xyz;
+ if(dot(norm,v.eyeNear.xyz-p)<0.)norm=-norm;
+ p+=norm*.0006;
+ vec4 old=vec4(1.),locals=vec4(1.);
+ // All seven channels overwrite their current sample on the first
+ // frame. Do not fetch stale textures for that fully invalidated pixel.
+ bool completeReset=int(v.sequence.y)==127 && max(v.age.x,max(v.age.y,v.age.z))<.5 && all(lessThan(v.extraAge,vec4(.5)));
+ if(!completeReset && v.sequence.w>.5){
+  old=imageLoad(firstRaw,pixel);
+  locals=imageLoad(extraRaw,pixel);
+ }else if(!completeReset && v.sequence.w>-.5){
+  old=imageLoad(field,pixel);
+  locals=imageLoad(additional,pixel);
+ }
+ uint mask=uint(v.controls.x);
+ int n=int(v.sequence.x);
+ if(v.sequence.z>1.5){
+  bool crease=max(stepX,stepY)>.000001;
+  bool focus=all(lessThanEqual(abs(p-v.focus.xyz),v.extent.xyz));
+  if(focus)n=crease||p.y>v.focus.y+.28*v.extent.y?4:2;
+  else n=crease?n+1:n;
+  if(v.companion.w>.5){
+   vec3 rel=abs(p-v.companion.xyz);
+   if(rel.y<.94 && max(rel.x,rel.z)<.59){
+    n=max(n,crease||p.y>v.companion.y+.23?4:2);
+   }
+  }
+  if(v.extent.w!=0.){
+   vec3 delta=abs(p-v.focus.xyz)/v.extent.xyz;
+   if(focus && p.y>v.focus.y+.15*v.extent.y && max(delta.x,delta.z)<.34)n=8;
+   // Retain the two-sample path on broad clothing and flat surfaces.
+  }
+ }
+ int changes=int(v.sequence.y);
+ vec2 pix=seed(pixel);
+ float prev0=.5;
+ vec4 prevs=vec4(.5);
+ if(v.age.w>1.5){
+  prev0=imageLoad(field,pixel).b;
+  prevs=imageLoad(additional,pixel);
+ }
+ if((changes&1)!=0){
+  vec2 a=vec2(1.);
+  if(v.controls.y>0.){
+   mat3 bs=basis(v.sunRadius.xyz);
+   a=vec2(0.);
+   for(int i=0;i<n;++i){
+    vec2 disk=disk_sample(i,v.age.x,n,pix);
+    vec3 dir=normalize(bs*vec3(disk*v.sunRadius.w,1.));
+    vec2 occ=trace(p,dir,v.forwardLimit.w,mask);
+    a+=occ.x<0.?vec2(1.):vec2(0.,occ.y*(1.-smoothstep(.003,.041,occ.x)));
+   }
+   a/=float(n);
+  }
+  old.r=history(old.r,a.r,v.age.x);
+  old.g=history(old.g,a.g,v.age.x);
+ }
+ if((changes&2)!=0){
+  float a=1.;
+  if(v.controls.w>0.){
+   mat3 bn=basis(norm);
+   a=0.;
+   for(int i=0;i<n;++i){
+    vec2 disk=disk_sample(i,v.age.y,n,pix);
+    vec3 dir=bn*vec3(disk,sqrt(max(0.,1.-dot(disk,disk))));
+    float h=trace(p+norm*.001,dir,v.controls.w,mask).x;
+    a+=h<0.?1.:smoothstep(.0,v.controls.w,h);
+   }
+   a/=float(n);
+  }
+  old.a=history(old.a,a,v.age.y);
+ }
+ if((changes&4)!=0){
+  float a=local_visibility(p,v.points[0],v.controls.z,v.age.z,n,pix,mask,prev0);
+  old.b=history(old.b,a,v.age.z);
+ }
+ if(resolve)imageStore(firstRaw,pixel,old);
+ else if((changes&7)!=0)imageStore(field,pixel,old);
+ if((changes&120)!=0){
+  for(int k=0;k<4;++k){
+   if((changes&(8<<k))==0)continue;
+   float a=local_visibility(p,v.points[k+1],v.ranges[k],v.extraAge[k],n,fract(pix+float(k+1)*vec2(.754877666,.56984029)),mask,prevs[k]);
+   locals[k]=history(locals[k],a,v.extraAge[k]);
+  }
+  if(resolve)imageStore(extraRaw,pixel,locals);
+  else imageStore(additional,pixel,locals);
+ }
+}

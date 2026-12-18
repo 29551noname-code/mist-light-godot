@@ -1,0 +1,23 @@
+name: 用途咨询 / Licensing question
+description: 确认某种用法是否在现有许可范围内。
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        请先看 [使用与署名](https://github.com/29551noname-code/mist-light-godot/blob/main/NOTICE.md)。本页公开，仅提供可以公开的概况即可。
+        请勿填写私人联系方式、合同或未公开的项目资料。提交问题本身不构成额外授权。
+        This form is public. Omit confidential information. A request by itself grants no additional rights.
+  - type: input
+    id: scope
+    attributes:
+      label: 版本和涉及的文件 / Version and files
+    validations:
+      required: true
+  - type: textarea
+    id: purpose
+    attributes:
+      label: 用途和分发方式 / Intended use and distribution
+      description: 简单说明涉及哪些功能、如何使用或分发，以及希望确认的问题。
+    validations:
+      required: true

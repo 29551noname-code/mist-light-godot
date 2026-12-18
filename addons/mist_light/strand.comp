@@ -1,0 +1,103 @@
+#version 450
+// SPDX-FileCopyrightText: 2026 29551noname-code
+// SPDX-License-Identifier: MIT
+// Mist Light for Godot | https://github.com/29551noname-code/mist-light-godot
+
+// This pass sees the opaque velocity buffer, unlike the pre-opaque ray pass.
+// Each tracked subject owns two small local pages. Never reproject the UI.
+layout(local_size_x=8,local_size_y=8) in;
+layout(set=0,binding=0,rgba16f) uniform image2D scene;
+layout(set=0,binding=1) uniform sampler2D depthImage;
+layout(set=0,binding=2) uniform sampler2D velocityImage;
+layout(set=0,binding=3,std430) buffer Tracks { uvec2 sampleData[]; };
+layout(push_constant,std430) uniform View {
+ ivec4 box;          // internal pixels, xy origin and zw extent
+ ivec4 previous;
+ ivec4 storageInfo;  // current base, previous base, use history, output pass
+ vec4 lens;          // 1 / diagonal, projection centre
+ vec4 axisNear;      // world up in view space, near
+ vec4 focusFar;      // actor centre in view space, far
+ vec4 delta;         // jitter correction, expected depth change, centre height
+} pc;
+float yof(vec3 c){return dot(c,vec3(.25,.60,.15));}
+vec4 fetchTrack(int i){
+ uvec2 a=sampleData[i];
+ return vec4(unpackHalf2x16(a.x),unpackHalf2x16(a.y));
+}
+void main(){
+ ivec2 local=ivec2(gl_GlobalInvocationID.xy);
+ if(any(greaterThanEqual(local,pc.box.zw)))return;
+ ivec2 pixel=local+pc.box.xy;
+ int index=pc.storageInfo.x+local.y*pc.box.z+local.x;
+ if(pc.storageInfo.w!=0){
+  vec4 outData=fetchTrack(index);
+  // Negative depth marks history-only (unfiltered) samples.
+  if(outData.w>0.)imageStore(scene,pixel,vec4(outData.rgb,imageLoad(scene,pixel).a));
+  return;
+ }
+ sampleData[index]=uvec2(0u);
+ float z=texelFetch(depthImage,pixel,0).x;
+ if(z<=0.)return;
+ float n=pc.axisNear.w,farZ=pc.focusFar.w;
+ float depth=n*farZ/(n+z*(farZ-n));
+ ivec2 size=imageSize(scene);
+ vec2 uv=(vec2(pixel)+.5)/vec2(size);
+ vec3 pos=vec3((uv*2.-1.+pc.lens.zw)*pc.lens.xy,-1.)*depth;
+ vec3 rel=pos-pc.focusFar.xyz;
+ float height=dot(pc.axisNear.xyz,rel);
+ float y=height+pc.delta.w;
+ float radius=length(rel-height*pc.axisNear.xyz);
+ // Keep the floor, contact shadows, and surfaces behind silhouettes out.
+ float limit=mix(.74,.48,smoothstep(.96,1.38,y));
+ if(radius>limit||y<.16||y>2.03)return;
+ vec3 now=imageLoad(scene,pixel).rgb;
+ sampleData[index]=uvec2(packHalf2x16(now.rg),packHalf2x16(vec2(now.b,-depth)));
+ if(pc.storageInfo.z==0)return;
+ // Godot Forward+ stores previous minus current, with TAA jitter removed.
+ vec2 mv=texelFetch(velocityImage,pixel,0).rg;
+ if(any(isnan(mv))||any(isinf(mv)))return;
+ float travel=length(mv*vec2(size));
+ if(travel<.035 || travel>72.)return;
+ vec2 back=(uv+mv+pc.delta.xy)*vec2(size)-.5-vec2(pc.previous.xy);
+ ivec2 q=ivec2(floor(back));
+ if(any(lessThan(q,ivec2(0)))||any(greaterThanEqual(q+1,pc.previous.zw)))return;
+ vec2 b=fract(back);
+ float mass=0.;
+ vec3 old=vec3(0.);
+ float expected=depth+pc.delta.z;
+ float e=.011+.005*depth;
+ for(int t=0;t<4;t++){
+  ivec2 off=ivec2(t&1,t>>1);
+  ivec2 at=q+off;
+  vec4 v=fetchTrack(pc.storageInfo.y+at.y*pc.previous.z+at.x);
+  vec2 coeff=mix(1.-b,b,vec2(off));
+  float w=coeff.x*coeff.y*(1.-smoothstep(e,2.35*e,abs(abs(v.w)-expected)));
+  if(v.w==0.)w=0.;
+  mass+=w;
+  old+=v.rgb*w;
+ }
+ if(mass<.24)return;
+ old/=mass;
+ // The reads here are all from the original colour. The second dispatch
+ // writes only accepted pixels after a device barrier.
+ vec3 north=imageLoad(scene,pixel+ivec2(0,-1)).rgb;
+ vec3 south=imageLoad(scene,pixel+ivec2(0,1)).rgb;
+ vec3 west=imageLoad(scene,pixel+ivec2(-1,0)).rgb;
+ vec3 east=imageLoad(scene,pixel+ivec2(1,0)).rgb;
+ vec3 mn=min(min(north,south),min(west,east));
+ vec3 mx=max(max(north,south),max(west,east));
+ vec3 lo=min(mn,now),hi=max(mx,now);
+ float energy=.055+yof(now);
+ float contrast=yof(hi-lo)/energy;
+ float reject=length(old-now)/energy;
+ // Clip each sample to the local support and tightly bound any change
+ // to the current pixel. Disocclusions and large lighting jumps win.
+ vec3 candidate=clamp(old,lo,hi);
+ vec3 limitRGB=vec3(.016+.32*energy);
+ float conf=smoothstep(.24,.86,mass)*(1.-smoothstep(.48,1.55,reject));
+ float alpha=.44*conf*smoothstep(.025,.21,contrast)*smoothstep(.035,.48,travel);
+ alpha*=1.-smoothstep(24.,72.,travel);
+ if(alpha<.002)return;
+ vec3 resolved=now+alpha*clamp(candidate-now,-limitRGB,limitRGB);
+ sampleData[index]=uvec2(packHalf2x16(resolved.rg),packHalf2x16(vec2(resolved.b,depth)));
+}

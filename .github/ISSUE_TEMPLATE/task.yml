@@ -1,0 +1,27 @@
+name: 一起改进 / Work on a task
+description: 说明想解决的问题和打算怎么验证，也可以邀请大家复测。
+labels: ["optimization"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        [任务列表](https://github.com/29551noname-code/mist-light-godot/blob/main/TASKS.md) · [贡献指南](https://github.com/29551noname-code/mist-light-godot/blob/main/CONTRIBUTING.md)
+        若已经有人在做，可以直接到对应讨论下补充。
+  - type: textarea
+    id: aim
+    attributes:
+      label: 想改善什么 / Goal
+      description: 写下具体位置、操作或任务编号。可以只负责复现或验证。
+    validations:
+      required: true
+  - type: textarea
+    id: test
+    attributes:
+      label: 准备怎么对照 / How to check it
+      placeholder: 固定相机和直射光，只移动近景探针中心。对比相邻位置的亮度。
+    validations:
+      required: true
+  - type: input
+    id: help
+    attributes:
+      label: 希望别人帮忙验证什么（可选） / Help wanted

@@ -1,0 +1,10 @@
+[gd_scene load_steps=2 format=3]
+; SPDX-FileCopyrightText: 2026 29551noname-code
+; SPDX-License-Identifier: MIT
+; Mist Light for Godot | https://github.com/29551noname-code/mist-light-godot
+
+
+[ext_resource type="Script" path="res://demo/studio.gd" id="1"]
+
+[node name="LightStudy" type="Node3D"]
+script = ExtResource("1")

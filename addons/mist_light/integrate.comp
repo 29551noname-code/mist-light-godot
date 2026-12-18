@@ -1,0 +1,91 @@
+#version 460
+// SPDX-FileCopyrightText: 2026 29551noname-code
+// SPDX-License-Identifier: MIT AND PolyForm-Noncommercial-1.0.0
+// Mist Light for Godot | https://github.com/29551noname-code/mist-light-godot
+// Earlier Aster code: MIT. New work: PolyForm Noncommercial 1.0.0. See NOTICE.md.
+
+// First solve direct diffuse transport at every probe. The second pass
+// gathers from that immutable solution at the cached hit, not from itself.
+layout(local_size_x=64) in;
+struct Sample { vec4 light; uvec4 surface; };
+layout(set=0,binding=0,std430) readonly buffer Samples { Sample value[]; };
+layout(set=0,binding=1,rgba16f) writeonly uniform image3D atlas;
+layout(push_constant,std430) uniform Gather { uint count,x,y,z,first,a,b,c; } pc;
+#ifdef SECONDARY
+layout(set=0,binding=2) uniform sampler3D incoming;
+layout(set=0,binding=3,std430) readonly buffer Params {
+ vec4 cornerMask,stepRange,pad[28],nearOrigin,nearStep,padding[24],quality,control;
+} u;
+vec3 lookup(vec3 cell,vec3 n,int band){
+ vec3 dims=vec3(pc.x,pc.y,pc.z);
+ vec3 f=clamp(cell,vec3(0.0),dims-1.0);
+ vec3 low=min(floor(f),dims-2.0);
+ ivec3 where=ivec3(low);
+ where.z+=int(pc.z)*(7*band+6);
+ vec3 cut=texelFetch(incoming,where,0).rgb;
+ f=mix(f,low+step(cut,f-low),lessThan(cut,vec3(0.997)));
+ vec3 tc=(f+0.5)/dims;
+ vec3 w=n*n;
+ vec3 result=vec3(0.0);
+ for(int axis=0;axis<3;axis++)if(w[axis]>.001){
+  float z=float(7*band+2*axis)+(n[axis]<0.0?1.0:0.0);
+  result+=textureLod(incoming,vec3(tc.xy,(z+tc.z)/14.),0.).rgb*w[axis];
+ }
+ return result;
+}
+vec3 second(vec3 p,vec3 d,uvec4 surface,int band){
+ if(surface.x==0u||u.quality.z<=0.0)return vec3(0.0);
+ vec3 n=normalize(unpackSnorm4x8(surface.y).xyz);
+ vec3 hit=p+d*uintBitsToFloat(surface.x)+n*0.07;
+ vec3 cell=(hit-u.cornerMask.xyz)/u.stepRange.xyz;
+ if(any(lessThan(cell,vec3(-0.5)))||any(greaterThan(cell,vec3(pc.x,pc.y,pc.z)-0.5)))return vec3(0.0);
+ if(band==1){
+  vec3 fine=(hit-u.nearOrigin.xyz)/u.nearStep.xyz;
+  if(all(greaterThanEqual(fine,vec3(0.)))&&all(lessThanEqual(fine,vec3(pc.x,pc.y,pc.z)-1.)))cell=fine;
+  else band=0;
+ }
+ return u.quality.z*unpackUnorm4x8(surface.z).rgb*lookup(cell,n,band);
+}
+#endif
+shared vec4 accum[6][64];
+vec3 direction(uint k,uint count){
+ float y=1.-(float(k)+.5)*(2./float(count));
+ float angle=float(k)*2.39996323;
+ return vec3(cos(angle)*sqrt(1.-y*y),y,sin(angle)*sqrt(1.-y*y));
+}
+void main(){
+ uint i=gl_LocalInvocationID.x;
+ uint size=pc.x*pc.y*pc.z;
+ uint index=gl_WorkGroupID.x+pc.first*size;
+ uint band=index/size,p=index%size;
+ ivec3 cell=ivec3(p%pc.x,(p/pc.x)%pc.y,p/(pc.x*pc.y));
+#ifdef SECONDARY
+ vec3 pos=(band==0u?u.cornerMask.xyz:u.nearOrigin.xyz)+(band==0u?u.stepRange.xyz:u.nearStep.xyz)*vec3(cell);
+#endif
+ for(int k=0;k<6;k++)accum[k][i]=vec4(0.);
+ for(uint j=i;j<pc.count;j+=64u){
+  uint slot=index*pc.count+j;
+  vec4 radiance=value[slot].light;
+  vec3 d=direction(j,pc.count);
+#ifdef SECONDARY
+  radiance.rgb+=second(pos,d,value[slot].surface,int(band));
+#endif
+  for(int k=0;k<6;k++){
+   float weight=max(0.,d[k/2]*((k&1)==0?1.:-1.));
+   accum[k][i]+=radiance*weight;
+  }
+ }
+ barrier();
+ for(uint stride=32u;stride>0u;stride/=2u){
+  if(i<stride)for(int k=0;k<6;k++)accum[k][i]+=accum[k][i+stride];
+  barrier();
+ }
+ if(i<=6u){
+  ivec3 coord=cell+ivec3(0,0,pc.z*(band*7u+i));
+  if(i==6u)imageStore(atlas,coord,unpackUnorm4x8(value[index*pc.count].surface.w));
+  else{
+   vec4 v=accum[i][0];
+   imageStore(atlas,coord,vec4(v.rgb/max(.001,v.w),1.));
+  }
+ }
+}

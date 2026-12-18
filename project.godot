@@ -1,0 +1,24 @@
+; SPDX-FileCopyrightText: 2026 29551noname-code
+; SPDX-License-Identifier: MIT AND PolyForm-Noncommercial-1.0.0
+; Mist Light for Godot | https://github.com/29551noname-code/mist-light-godot
+; Earlier Aster code: MIT. New work: PolyForm Noncommercial 1.0.0. See NOTICE.md.
+
+config_version=5
+
+[application]
+config/name="Mist Light Studio"
+run/main_scene="res://demo/studio.tscn"
+run/max_fps=60
+
+[display]
+window/size/viewport_width=1152
+window/size/viewport_height=648
+window/size/resizable=false
+window/stretch/mode="canvas_items"
+
+[rendering]
+renderer/rendering_method="forward_plus"
+rendering_device/driver.windows="vulkan"
+lights_and_shadows/directional_shadow/size=2048
+lights_and_shadows/positional_shadow/atlas_size=2048
+anti_aliasing/quality/screen_space_aa=1

@@ -1,0 +1,36 @@
+#version 450
+// SPDX-FileCopyrightText: 2026 29551noname-code
+// SPDX-License-Identifier: MIT
+// Mist Light for Godot | https://github.com/29551noname-code/mist-light-godot
+
+// Bind-space mesh data stay on the device. Only the palette changes per pose.
+layout(local_size_x=128) in;
+layout(set=0,binding=0,std430) readonly buffer Rest { float xyz[]; } rest;
+layout(set=0,binding=1,std430) readonly buffer Joints { uint bone[]; } indices;
+layout(set=0,binding=2,std430) readonly buffer Weights { float w[]; } weights;
+layout(set=0,binding=3,std430) readonly buffer Palette { vec4 row[]; } poses;
+layout(set=0,binding=4,std430) writeonly buffer Output { float xyz[]; } deformed;
+layout(push_constant, std430) uniform Parameters { uint count; uint stride; uint binds; uint pad; } p;
+void main(){
+ uint i=gl_GlobalInvocationID.x;
+ if (i>=p.count) return;
+ uint offset=i*3;
+ vec4 v=vec4(rest.xyz[offset],rest.xyz[offset+1],rest.xyz[offset+2],1);
+ vec3 pos=vec3(0);
+ for(uint k=0;k<p.stride;k++){
+  uint j=i*p.stride+k;
+  float w=weights.w[j];
+  uint id=indices.bone[j];
+  if(w<=0.0 || id>=p.binds) continue;
+  uint t=id*3;
+  pos+=vec3(dot(v,poses.row[t]),dot(v,poses.row[t+1]),dot(v,poses.row[t+2]))*w;
+ }
+ // Mirror room_guard.gdshaderinc in the acceleration structure.
+ for(uint j=0u;j<8u;j++){
+  vec4 q=poses.row[p.binds*3u+j];
+  if(q.w<=0.)break;
+  float d=max(0.,dot(pos.xz,q.xy)-q.w+.082);
+  pos.xz-=q.xy*(d*d/(d+.082));
+ }
+ deformed.xyz[offset]=pos.x;deformed.xyz[offset+1]=pos.y;deformed.xyz[offset+2]=pos.z;
+}

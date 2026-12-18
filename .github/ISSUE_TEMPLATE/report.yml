@@ -1,0 +1,46 @@
+name: 显卡测试或画面问题 / GPU report
+description: 记录运行结果、闪点、拖影或卡顿。欢迎不同显卡的结果。
+labels: ["testing"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        [测试方法](https://github.com/29551noname-code/mist-light-godot/blob/main/docs/testing.md) · [已有记录](https://github.com/29551noname-code/mist-light-godot/issues)
+        本页公开。请去掉账号、私有路径和密钥。正常运行的结果也很有用。
+  - type: input
+    id: version
+    attributes:
+      label: 代码版本与 Godot 版本 / Versions
+      placeholder: "commit SHA, Godot 4.8 stable"
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: 系统、显卡、驱动和分辨率 / System
+      placeholder: "OS, GPU, driver, 1152 × 648"
+    validations:
+      required: true
+  - type: dropdown
+    id: backend
+    attributes:
+      label: 右上角显示什么 / HUD
+      options:
+        - Vulkan RT
+        - Native shadows
+        - Both / 两种都试过
+        - Unknown / 未进入演示或不确定
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: 操作和结果 / Steps and results
+      description: 做了什么？哪里看得最清楚？停下后还有吗？可以附上同一镜头的截图或短片。
+    validations:
+      required: true
+  - type: textarea
+    id: perf
+    attributes:
+      label: 帧时间对照（可选） / Timing comparison
+      description: 如果跑了固定路线，请区分版本和模式，附上 P95、最大帧时间与超过 20 毫秒的帧数。

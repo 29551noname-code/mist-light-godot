@@ -1,0 +1,219 @@
+#version 460
+// SPDX-FileCopyrightText: 2026 29551noname-code
+// SPDX-License-Identifier: MIT
+// Mist Light for Godot | https://github.com/29551noname-code/mist-light-godot
+
+// Reconstruct low sample counts in visibility space, never blend shaded colors.
+// Depth continuity stops the kernel at silhouettes, close surfaces and seams.
+layout(local_size_x=8,local_size_y=8) in;
+layout(set=0,binding=0) uniform sampler2D depthTex;
+layout(set=0,binding=1,rgba8) readonly uniform image2D srcA;
+layout(set=0,binding=2,rgba8) readonly uniform image2D srcB;
+layout(set=0,binding=3,rgba16f) writeonly uniform image2D dstA;
+layout(set=0,binding=4,rgba16f) writeonly uniform image2D dstB;
+layout(set=0,binding=5,std430) readonly buffer Frame {
+ vec4 eyeNear, dxFar, dyOrtho, forwardLimit;
+ vec4 sunRadius, controls, points[5], ranges;
+ vec4 focus,extent,companion,companion_shift,sequence,age,extraAge;
+} frame;
+layout(set=0,binding=6,std430) buffer Reprojection { uint history[]; };
+layout(push_constant,std430) uniform Resolve {
+ float nearDist,farDist,ortho,amount;
+ vec4 eye,dx,dy,forward,shift,writePage;
+} pc;
+uint address(ivec2 xy,ivec2 size,int page){
+ return 3u*uint((page*size.y+xy.y)*size.x+xy.x);
+}
+vec4 stabilise(vec4 x,vec4 old,vec4 lo,vec4 hi,vec4 mean,vec4 m2,float blend,float settled){
+ // A binary shadow tap can flip from black to white in a stable penumbra.
+ // Estimate dispersion per emitter. Limit history to the current surface's
+ // local distribution, and reject real changes quickly in uniform areas.
+ vec4 sigma=sqrt(max(vec4(0.),m2-mean*mean));
+ vec4 width=1.55*sigma+.018;
+ vec4 prev=clamp(old,max(lo,mean-width),min(hi,mean+width));
+ // A single new ray can disagree with a well-supported half-shadow.
+ // Test it against the same-surface neighbourhood per lamp. A moving
+ // occluder, sparse support or low confidence keeps the original response.
+ vec4 pen=settled*smoothstep(vec4(.095),vec4(.33),sigma);
+ pen*=1.-smoothstep(vec4(.20),vec4(.43),abs(old-mean));
+ vec4 error=abs(prev-mix(x,mean,pen));
+ vec4 weight=mix(vec4(blend),vec4(.89),pen)
+              *(1.-.99*smoothstep(.065+.39*sigma,.26+1.05*sigma,error));
+ return mix(x,prev,weight);
+}
+float distance_at(ivec2 p){
+ ivec2 sz=imageSize(srcA);
+ ivec2 grid=textureSize(depthTex,0);
+ if(any(notEqual(sz,grid)))p=ivec2((vec2(p)+.5)*vec2(grid)/vec2(sz));
+ float z=texelFetch(depthTex,p,0).r;
+ return pc.ortho>.5?mix(pc.farDist,pc.nearDist,z):pc.nearDist*pc.farDist/(pc.nearDist+z*(pc.farDist-pc.nearDist));
+}
+void main(){
+ ivec2 p=ivec2(gl_GlobalInvocationID.xy);
+ ivec2 size=imageSize(srcA);
+ if(any(greaterThanEqual(p,size)))return;
+ float center=distance_at(p);
+ vec4 a=imageLoad(srcA,p),b=imageLoad(srcB,p);
+ vec2 site=(vec2(p)+.5)/vec2(size);
+ ivec2 grid=textureSize(depthTex,0);
+ if(any(notEqual(size,grid)))site=(floor(site*vec2(grid))+.5)/vec2(grid);
+ vec2 uv=site*2.-1.;
+ vec3 lateral=frame.dxFar.xyz*uv.x-frame.dyOrtho.xyz*uv.y;
+ vec3 world=frame.eyeNear.xyz+frame.forwardLimit.xyz*center+lateral*(pc.ortho>.5?1.:center);
+ vec3 actor_delta=world-frame.focus.xyz;
+ vec3 peer_delta=world-frame.companion.xyz;
+ bool actor=all(lessThanEqual(abs(actor_delta),frame.extent.xyz));
+ bool peer=false;
+ if(frame.companion.w>=0.){
+  // Prevent horizontal ground texels just under the character's feet
+  // from translating with the body. Resolve crossing volumes by proximity.
+  actor=actor && actor_delta.y>-.967;
+  peer=frame.companion.w>.5 && peer_delta.y>-.907 && peer_delta.y<.94 &&
+       max(abs(peer_delta.x),abs(peer_delta.z))<.59 &&
+       (!actor || dot(peer_delta.xz,peer_delta.xz)<dot(actor_delta.xz,actor_delta.xz));
+  actor=actor||peer;
+ }
+ int mask=int(pc.shift.w), page=int(pc.writePage.x);
+ float trust=0.;
+ // Use three low mantissa bits of positive history depth for 0..7
+ // consecutive valid reprojections. No new history surface or dispatch.
+ float lifespan=0.;
+ vec4 oldA=vec4(0.),oldB=vec4(0.);
+ if(mask!=0 && center<pc.farDist && (!peer || frame.companion_shift.w>.5)){
+  // Reproject fixed surfaces by their world position. Near the actor use
+  // the root translation as a predictor. Articulated motion needs a depth match.
+  vec3 delta=world-pc.eye.xyz+(peer?frame.companion_shift.xyz:(actor?pc.shift.xyz:vec3(0.)));
+  vec3 axis=cross(pc.dx.xyz,pc.dy.xyz);
+  float depth=dot(axis,delta)/dot(axis,pc.forward.xyz);
+  vec3 lateralPrev=(delta-pc.forward.xyz*depth)/(pc.ortho>.5?1.:max(.001,depth));
+  vec2 prevUV=.5+.5*vec2(dot(lateralPrev,pc.dx.xyz)/dot(pc.dx.xyz,pc.dx.xyz),
+                 -dot(lateralPrev,pc.dy.xyz)/dot(pc.dy.xyz,pc.dy.xyz));
+  ivec2 q=ivec2(floor(prevUV*vec2(size)));
+  if(depth>0. && all(greaterThanEqual(q,ivec2(0))) && all(lessThan(q,size))){
+   // Reproject sub-pixel motion onto the four neighbouring history samples.
+   // A depth test *per tap* prevents a wall behind a moving silhouette from
+   // being mixed into the silhouette (and vice versa).
+   vec2 uvp=prevUV*vec2(size)-.5;
+   ivec2 origin=ivec2(floor(uvp));
+   vec2 f=fract(uvp);
+   float tolerance=actor?.0035+.0012*depth:.004+.0032*depth;
+   float weight=0.;
+   for(int j=0;j<2;j++){
+    for(int i=0;i<2;i++){
+     ivec2 id=clamp(origin+ivec2(i,j),ivec2(0),size-1);
+     uint k=address(id,size,1-page);
+     uint packedZ=history[k];
+     float dz=abs(uintBitsToFloat(packedZ&~7u)-depth);
+     float tap=(i==0?1.-f.x:f.x)*(j==0?1.-f.y:f.y);
+     tap*=1.-smoothstep(.30,1.,dz/tolerance);
+     if(tap<=.0001)continue;
+     weight+=tap;
+     lifespan+=float(packedZ&7u)*tap;
+     oldA+=unpackUnorm4x8(history[k+1u])*tap;
+     oldB+=unpackUnorm4x8(history[k+2u])*tap;
+    }
+   }
+   if(weight>.04){
+    oldA/=weight;oldB/=weight;
+    lifespan=min(7.,1.+lifespan/weight);
+    float confidence=smoothstep(.04,.83,weight);
+    trust=confidence*(actor?.64:.82);
+    // Contact shadows close to moving feet change fast. A distant wall
+    // still has valid history when the character walks across the room.
+    if(!actor && frame.companion.w>.5 && dot(frame.companion_shift.xyz,frame.companion_shift.xyz)>.000009){
+     vec3 outer=max(abs(peer_delta)-vec3(.53,.94,.53),vec3(0.));
+     trust*=mix(.41,1.,smoothstep(.0,.82,length(outer)));
+    }
+    if(!actor && dot(pc.shift.xyz,pc.shift.xyz)>.000009){
+     vec3 edge=max(abs(world-frame.focus.xyz)-frame.extent.xyz,vec3(0.));
+     trust*=mix(.34,1.,smoothstep(.0,1.12,length(edge)));
+    }
+   }
+  }
+ }
+ vec4 loA=a,hiA=a,loB=b,hiB=b;
+ vec4 avgA=a,avgB=b;
+ vec4 sqA=a*a,sqB=b*b;
+ float sum=1.;
+ float curvature=0.;
+ bool level=false;
+ {
+  // Visibility taps are snapped to colour-depth pixels. Their spacing is
+  // often 1,2,1,... rather than uniform. Compare slopes per unit distance
+  // so a smooth angled wall does not look like a crease to the denoiser.
+  vec2 slope=vec2(0.);
+  bool planar=!actor && all(greaterThanEqual(grid,size)) && all(greaterThan(p,ivec2(0))) && all(lessThan(p,size-1));
+  vec2 stride=vec2(grid)/vec2(size);
+  vec2 cell=fract((vec2(p)+.5)*stride);
+  vec2 minusStep=planar?max(vec2(1.),-floor(cell-stride)):stride;
+  vec2 plusStep=planar?max(vec2(1.),floor(cell+stride)):stride;
+  vec2 leftScale=stride/minusStep, rightScale=stride/plusStep;
+  float upOffset=0.;
+  float scale=1./max(.005,.009*center);
+  for(int j=-1;j<=1;j++){
+   for(int i=-1;i<=1;i++){
+    if(i==0&&j==0)continue;
+    ivec2 q=clamp(p+ivec2(i,j),ivec2(0),size-1);
+    float offset=distance_at(q)-center;
+    // In perspective, inverse depth is affine on a plane. The scaled
+    // difference below keeps the original depth units for edge rejection.
+    float stepZ=(planar && pc.ortho<.5)?offset*center/max(.0001,center+offset):offset;
+    if(j==0){
+     if(i<0)slope.x=stepZ*leftScale.x;
+     else curvature=max(curvature,abs(stepZ*rightScale.x+slope.x));
+    }
+    if(i==0){
+     if(j<0){slope.y=stepZ*leftScale.y;upOffset=offset;}
+     else curvature=max(curvature,abs(stepZ*rightScale.y+slope.y));
+    }
+    float dz=offset*scale;
+    if(abs(dz)>=1.)continue;
+    float w=(i*j==0?.76:.49)*max(0.,1.-dz*dz);
+    vec4 qa=imageLoad(srcA,q), qb=imageLoad(srcB,q);
+    avgA+=qa*w;
+    avgB+=qb*w;
+    sqA+=qa*qa*w;
+    sqB+=qb*qb*w;
+    sum+=w;
+    if(abs(dz)<.68){
+     loA=min(loA,qa);hiA=max(hiA,qa);
+     loB=min(loB,qb);hiB=max(hiB,qb);
+    }
+   }
+  }
+  vec3 nearStep=2.*frame.dyOrtho.xyz*(minusStep.y/float(grid.y));
+  vec3 dv=pc.ortho>.5?nearStep+frame.forwardLimit.xyz*upOffset:nearStep*(center+upOffset)+(frame.forwardLimit.xyz+lateral)*upOffset;
+  level=abs(dv.y)<.07*length(dv);
+  {
+   float threshold=clamp(.00086*center,.00165,.019);
+   float mixFactor=actor?mix(.46,.74,smoothstep(.0,.35,trust))*(1.-smoothstep(.00038,.0021,curvature)):pc.amount*(1.-smoothstep(.0008,threshold,curvature));
+   a=mix(a,avgA/sum,mixFactor);
+   b=mix(b,avgB/sum,mixFactor);
+  }
+ }
+ if(trust>0.){
+  float settled=0.;
+  if(frame.extent.w>0. && !actor){
+   settled=smoothstep(.6,.81,trust)*smoothstep(1.,4.,lifespan)*smoothstep(1.4,3.4,sum);
+  }
+  vec4 tA=stabilise(a,oldA,loA,hiA,avgA/sum,sqA/sum,trust,settled);
+  vec4 tB=stabilise(b,oldB,loB,hiB,avgB/sum,sqB/sum,trust,settled);
+  // If only the camera moved, the old light on this world-space plane
+  // is still valid. Suppress subpixel noise without dragging moving shadows.
+  if(pc.writePage.z>.5 && !actor && curvature<.00065 && level){
+   tA=mix(a,clamp(oldA,loA,hiA),trust*.52);
+   tB=mix(b,clamp(oldB,loB,hiB),trust*.52);
+  }
+  a=mix(a,tA,notEqual(ivec4(mask)&ivec4(1,1,4,2),ivec4(0)));
+  b=mix(b,tB,notEqual(ivec4(mask)&ivec4(8,16,32,64),ivec4(0)));
+ }
+ if(pc.writePage.y>.5){
+  uint k=address(p,size,page);
+  uint count=(mask==127 && trust>.60 && !actor)?uint(lifespan+.5):0u;
+  history[k]=center>=pc.farDist?floatBitsToUint(-1.):((floatBitsToUint(center)&~7u)|count);
+  history[k+1u]=packUnorm4x8(a);
+  history[k+2u]=packUnorm4x8(b);
+ }
+ imageStore(dstA,p,a);
+ imageStore(dstB,p,b);
+}
